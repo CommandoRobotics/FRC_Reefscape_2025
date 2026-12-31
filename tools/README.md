@@ -15,15 +15,15 @@ It builds the code, runs any tests, starts the robot program in simulation, then
 Copy these files, keeping their folders: `check`, `check.bat`, `tools/RobotCheck.java`, `tools/README.md`, `.gitattributes`, `.github/workflows/robot-check.yml` and `AGENTS.md`.
 On a Mac or Linux computer, run `git update-index --chmod=+x check` after adding them.
 
-The 2027 values below come from comparing WPILib 2027 beta files. None have been run with this check yet.
+The 2027 values below come from the December 2026 trial, where CodeRunner's 2027 branch built and simulated a port of this robot. This check itself has not been run on 2027 yet.
 
 | File | Line | 2025 | 2027 |
 |---|---|---|---|
 | `check` and `check.bat` | `WPILIB_YEAR` | 2025 | 2027 (confirm the installer's folder name) |
 | `check` and `check.bat` | `JAVA_VERSION` | 17 | 25 |
 | `robot-check.yml` | `java-version` | 17 | 25 |
-| `RobotCheck.java` | `SIM_TASK` | `simulateExternalJavaRelease` | `simulateExternalJava` |
-| `RobotCheck.java` | `NATIVE_LIBS` | `build/jni/release` | look in `build/jni` after a build |
+| `RobotCheck.java` | `SIM_TASK` | `simulateExternalJavaRelease` | `simulateExternalJava`, plus a second task, `installDist` |
+| `RobotCheck.java` | `newestJar` and the start command in `simulate` | one jar, `java -jar` | the jars that `installDist` collects, `java -cp`, plus two `--add-opens` options; copy them from CodeRunner's `run-sim.sh` |
 | `RobotCheck.java` | `AUTO`, `TELEOP`, `DISABLED` | `>autonomous` true or false | `>robotMode` (a number) and `>opMode`; `confirmed` must change to match |
 | `RobotCheck.java` | `STARTED_MESSAGE` and crash messages | WPILib 2025 wording | confirm by testing a crash on purpose |
 | `RobotCheck.java` | `GENERATED_FILE` | tracked in Git | better not tracked at all in 2027 |
