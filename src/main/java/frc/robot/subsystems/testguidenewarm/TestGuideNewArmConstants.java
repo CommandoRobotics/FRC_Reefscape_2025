@@ -56,13 +56,7 @@ public final class TestGuideNewArmConstants {
   public static final double kP = 2;
 
   //
-
-
-  // Test closing lid and waitng 3 minutes
-
-
   
-
   /** Volts for each degree per second of speed error. Damps bouncing. */
   public static final double kD = 0.0;
 }
