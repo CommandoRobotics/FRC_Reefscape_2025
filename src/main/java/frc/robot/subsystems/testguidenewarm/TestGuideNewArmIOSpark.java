@@ -15,17 +15,15 @@ public class TestGuideNewArmIOSpark implements TestGuideNewArmIO {
   public TestGuideNewArmIOSpark() {
     SparkMaxConfig config = new SparkMaxConfig();
 
-    // GUIDE: inverted
     // If the real arm moves down when it should move up, change false to true.
     config.inverted(false);
 
-    // GUIDE: apply-current-limit
-    // config.smartCurrentLimit(kCurrentLimitAmps);
+    config.smartCurrentLimit(kCurrentLimitAmps);
 
-    // GUIDE: brake-mode
+    config.idleMode(SparkMaxConfig.IdleMode.kBrake);
 
-    // GUIDE: soft-limits
     config.softLimit.forwardSoftLimit(kMaxAngleDeg).forwardSoftLimitEnabled(true);
+    config.softLimit.reverseSoftLimit(kMinAngleDeg).reverseSoftLimitEnabled(true);
 
     // Makes the encoder report the arm's angle instead of motor turns.
     config.encoder.positionConversionFactor(360.0 / kGearRatio);

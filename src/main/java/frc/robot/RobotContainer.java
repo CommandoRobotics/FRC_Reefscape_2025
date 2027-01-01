@@ -32,6 +32,7 @@ import frc.robot.subsystems.drive.ModuleIOSpark;
 import frc.robot.subsystems.elevator.Elevator;
 import frc.robot.subsystems.hand.Hand;
 import frc.robot.subsystems.hook.Hook;
+import frc.robot.subsystems.testguidenewarm.TestGuideNewArm;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 // import frc.robot.commands.ScoreAndReplaceCommand;
 
@@ -63,11 +64,17 @@ public class RobotContainer {
 
   private final Climb climb;
 
-// Test Comment
-// More tests
+  private final TestGuideNewArm testGuideNewArm = TestGuideNewArm.create();
+
+  // Test Comment
+  // More tests
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
+
+    controller.leftBumper().onTrue(testGuideNewArm.stow());
+    controller.rightBumper().onTrue(testGuideNewArm.intake());
+    controller.povUp().onTrue(testGuideNewArm.score());
 
     // Real robot, instantiate hardware IO implementations
     drive =

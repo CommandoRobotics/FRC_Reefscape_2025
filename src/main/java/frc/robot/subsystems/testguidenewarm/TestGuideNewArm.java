@@ -23,12 +23,17 @@ public class TestGuideNewArm extends SubsystemBase {
   private final TestGuideNewArmIO io;
   private final TestGuideNewArmIOInputsAutoLogged inputs = new TestGuideNewArmIOInputsAutoLogged();
 
-  // These start at the numbers in TestGuideNewArmConstants. In AdvantageScope's tuning mode they can be
+  // These start at the numbers in TestGuideNewArmConstants. In AdvantageScope's tuning mode they
+  // can be
   // changed while the robot runs, but the changes are forgotten when it restarts.
-  private final LoggedNetworkNumber tuneG = new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kG", kG);
-  private final LoggedNetworkNumber tuneV = new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kV", kV);
-  private final LoggedNetworkNumber tuneP = new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kP", kP);
-  private final LoggedNetworkNumber tuneD = new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kD", kD);
+  private final LoggedNetworkNumber tuneG =
+      new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kG", kG);
+  private final LoggedNetworkNumber tuneV =
+      new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kV", kV);
+  private final LoggedNetworkNumber tuneP =
+      new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kP", kP);
+  private final LoggedNetworkNumber tuneD =
+      new LoggedNetworkNumber("/Tuning/TestGuideNewArm/kD", kD);
 
   // Plans a smooth move: speed up, cruise, slow down.
   private final TrapezoidProfile profile =
@@ -56,7 +61,8 @@ public class TestGuideNewArm extends SubsystemBase {
 
   /** Makes the real test_guide_new_arm on the robot, or the pretend one in the simulator. */
   public static TestGuideNewArm create() {
-    return new TestGuideNewArm(RobotBase.isReal() ? new TestGuideNewArmIOSpark() : new TestGuideNewArmIOSim());
+    return new TestGuideNewArm(
+        RobotBase.isReal() ? new TestGuideNewArmIOSpark() : new TestGuideNewArmIOSim());
   }
 
   @Override
@@ -102,9 +108,16 @@ public class TestGuideNewArm extends SubsystemBase {
     return runOnce(() -> targetDeg = MathUtil.clamp(angleDeg, kMinAngleDeg, kMaxAngleDeg));
   }
 
-  // GUIDE: commands
   /** Tucks the arm in for driving. */
   public Command stow() {
     return goTo(kStowAngleDeg);
+  }
+
+  public Command intake() {
+    return goTo(kIntakeAngleDeg);
+  }
+
+  public Command score() {
+    return goTo(kScoreAngleDeg);
   }
 }

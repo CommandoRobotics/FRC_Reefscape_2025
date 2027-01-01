@@ -3,8 +3,9 @@ package frc.robot.subsystems.testguidenewarm;
 import org.littletonrobotics.junction.AutoLog;
 
 /**
- * What the test_guide_new_arm code needs from its hardware. There are two versions: {@link TestGuideNewArmIOSpark}
- * talks to the real motor and {@link TestGuideNewArmIOSim} pretends to be one.
+ * What the test_guide_new_arm code needs from its hardware. There are two versions: {@link
+ * TestGuideNewArmIOSpark} talks to the real motor and {@link TestGuideNewArmIOSim} pretends to be
+ * one.
  */
 public interface TestGuideNewArmIO {
   @AutoLog
