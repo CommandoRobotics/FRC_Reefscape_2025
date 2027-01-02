@@ -248,6 +248,12 @@ public class RobotCheck {
               + " a mistake in the robot code.",
           "Wait a minute and run the check again. If it repeats, show this to a mentor.");
     }
+    if (text.contains("Could not set file mode") || text.contains("AccessDeniedException")) {
+      throw new CannotCheck(
+          "The build could not replace some old files. This is not a mistake in the robot code.",
+          "In CodeRunner, use the Check button, which fixes this. Otherwise delete the folder"
+              + " named build, and run the check again.");
+    }
     problemInCode = true;
     report.add("[FAIL] Build: the build stopped, but not at a line of Java code.");
     lines.stream().skip(at + 1).limit(4).forEach(l -> report.add("         " + l));
