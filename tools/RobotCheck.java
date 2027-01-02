@@ -41,11 +41,13 @@ public class RobotCheck {
   static final String DISABLED = "\">enabled\":false,\">autonomous\":false";
   static final String AUTO = "\">enabled\":true,\">autonomous\":true";
   static final String TELEOP = "\">enabled\":true,\">autonomous\":false";
-  // Adds the simulation's remote control for this run only, so build.gradle stays as it is.
+  // Changes the build for this run only, so build.gradle stays as it is: adds the simulation's
+  // remote control, and turns off the formatter, because a check must not edit the code.
   static final String GRADLE_ADDITIONS =
       "allprojects { afterEvaluate { p ->\n"
           + "  def wpi = p.extensions.findByName('wpi')\n"
           + "  if (wpi != null) wpi.sim.addWebsocketsServer().defaultEnabled = true\n"
+          + "  p.tasks.matching { it.name.startsWith('spotless') }.all { enabled = false }\n"
           + "} }\n";
 
   static final int BUILD_LIMIT_SECONDS = 20 * 60; // The first run downloads every library.
@@ -62,6 +64,7 @@ public class RobotCheck {
   static final List<Process> running = new ArrayList<>();
   static byte[] generatedFileBefore;
   static boolean problemInCode = false;
+  static String firstProblem; // The first file and line to look at, such as "src/Arm.java, line 7".
 
   /** Thrown when the check cannot finish for a reason that is not the student's code. */
   static class CannotCheck extends Exception {
@@ -81,6 +84,7 @@ public class RobotCheck {
       Files.deleteIfExists(LOGS.resolve("build.log"));
       Files.deleteIfExists(LOGS.resolve("simulation.log"));
       Files.deleteIfExists(LOGS.resolve("stuck.log"));
+      Files.deleteIfExists(LOGS.resolve("result.json"));
       if (Files.exists(GENERATED_FILE)) {
         generatedFileBefore = Files.readAllBytes(GENERATED_FILE);
       }
@@ -111,6 +115,7 @@ public class RobotCheck {
       report.add("What to do: run it again. If it repeats, show this to a mentor.");
     }
     printReport();
+    writeResult(exitCode);
     System.exit(exitCode);
   }
 
@@ -136,8 +141,6 @@ public class RobotCheck {
             "-Dfile.encoding=UTF-8",
             "--init-script",
             additions.toString(),
-            "-x",
-            "spotlessApply", // A normal build reformats the code. A check must not edit it.
             SIM_TASK,
             "test"));
     Path log = LOGS.resolve("build.log");
@@ -218,6 +221,7 @@ public class RobotCheck {
     if (text.contains("Execution failed for task ':compile") && !errors.isEmpty()) {
       problemInCode = true;
       report.add("[FAIL] Build: the code does not compile, so the robot cannot run it.");
+      firstProblem = errors.iterator().next().replaceFirst("(?s), line (\\d+): .*", ", line $1");
       errors.stream().limit(3).forEach(e -> report.add("         " + e));
       if (errors.size() > 3) {
         report.add("         ...and " + (errors.size() - 3) + " more, often from the same cause.");
@@ -236,12 +240,23 @@ public class RobotCheck {
           "Check the internet connection and try again in a few minutes. If it still fails, show a"
               + " mentor. A library may have been removed from its website.");
     }
+    int at = lines.indexOf("* What went wrong:");
+    if (at < 0 || text.contains("OutOfMemoryError") || text.contains("insufficient memory")) {
+      // Gradle explains every problem it finds in the code. Without that, it never got that far.
+      throw new CannotCheck(
+          "The build tool could not start, or was stopped before it finished. This is probably not"
+              + " a mistake in the robot code.",
+          "Wait a minute and run the check again. If it repeats, show this to a mentor.");
+    }
+    if (text.contains("Could not set file mode") || text.contains("AccessDeniedException")) {
+      throw new CannotCheck(
+          "The build could not replace some old files. This is not a mistake in the robot code.",
+          "In CodeRunner, use the Check button, which fixes this. Otherwise delete the folder"
+              + " named build, and run the check again.");
+    }
     problemInCode = true;
     report.add("[FAIL] Build: the build stopped, but not at a line of Java code.");
-    int at = lines.indexOf("* What went wrong:");
-    if (at >= 0) {
-      lines.stream().skip(at + 1).limit(4).forEach(l -> report.add("         " + l));
-    }
+    lines.stream().skip(at + 1).limit(4).forEach(l -> report.add("         " + l));
     report.add("       What to do: if you changed build.gradle or vendordeps, undo that first.");
   }
 
@@ -287,6 +302,7 @@ public class RobotCheck {
                     || crashed(log)
                     || readLog(log).toString().contains(STARTED_MESSAGE));
     if (hasStopped(robot, log)) {
+      stopIfKilled(robot, log);
       explainCrash(log, "while starting up");
       return;
     }
@@ -297,6 +313,7 @@ public class RobotCheck {
       report.add("[FAIL] Simulation: the robot program never finished starting.");
       report.add("       It was still not ready after " + STARTUP_LIMIT_SECONDS + " seconds.");
       if (stuckAt != null) {
+        firstProblem = stuckAt;
         report.add("       Stuck at: " + stuckAt);
       }
       report.add("       What to do: look for a loop or a wait that never ends in startup code.");
@@ -348,6 +365,7 @@ public class RobotCheck {
     station.set(mode);
     waitFor(seconds, () -> hasStopped(robot, log));
     if (hasStopped(robot, log)) {
+      stopIfKilled(robot, log);
       explainCrash(log, name.equals("disabled") ? "just after starting" : "in " + name);
       return false;
     }
@@ -370,6 +388,16 @@ public class RobotCheck {
   // The exit code is no help here: WPILib exits with 0, "success", even after a crash.
   static boolean hasStopped(Process robot, Path log) {
     return !robot.isAlive() || crashed(log);
+  }
+
+  /** The computer ends programs when memory runs out. That is not a crash in the robot code. */
+  static void stopIfKilled(Process robot, Path log) throws CannotCheck {
+    int killed = 137; // What Linux and Mac report for a program ended from outside.
+    if (!robot.isAlive() && robot.exitValue() == killed && !crashed(log)) {
+      throw new CannotCheck(
+          "The computer stopped the robot program, probably because memory ran out.",
+          "Close other programs and run the check again. If it repeats, show this to a mentor.");
+    }
   }
 
   static void explainCrash(Path log, String when) throws Exception {
@@ -397,6 +425,7 @@ public class RobotCheck {
                 : lines.get(at)));
     String where = firstTeamLine(lines, at);
     if (where != null) {
+      firstProblem = where;
       report.add("       Where: " + where);
     }
     report.add("       What to do: start at that line. The robot would crash the same way.");
@@ -584,6 +613,43 @@ public class RobotCheck {
 
   static String relative(String file) {
     return file.replace(ROOT + File.separator, "").replace('\\', '/');
+  }
+
+  /** The same result for other programs to read, such as the Check button in CodeRunner. */
+  static void writeResult(int exitCode) {
+    List<String> names = List.of("pass", "fail", "could-not-check");
+    Matcher place =
+        Pattern.compile("(.+), line (\\d+)").matcher(firstProblem == null ? "" : firstProblem);
+    boolean known = problemInCode && place.matches();
+    String json =
+        "{\n  \"version\": 1,\n  \"result\": "
+            + quote(names.get(exitCode))
+            + ",\n  \"file\": "
+            + (known ? quote(place.group(1)) : "null")
+            + ",\n  \"line\": "
+            + (known ? place.group(2) : "null")
+            + ",\n  \"summary\": "
+            + quote(String.join("\n", report))
+            + "\n}\n";
+    try {
+      Files.writeString(LOGS.resolve("result.json"), json);
+    } catch (IOException e) {
+      System.out.println("Could not write build/check/result.json: " + e);
+    }
+  }
+
+  static String quote(String text) {
+    StringBuilder out = new StringBuilder("\"");
+    for (char c : text.toCharArray()) {
+      if (c == '"' || c == '\\') {
+        out.append('\\').append(c);
+      } else if (c < ' ') {
+        out.append(String.format("\\u%04x", (int) c));
+      } else {
+        out.append(c);
+      }
+    }
+    return out.append('"').toString();
   }
 
   static void printReport() {

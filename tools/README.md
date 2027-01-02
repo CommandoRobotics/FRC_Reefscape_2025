@@ -8,7 +8,8 @@ It builds the code, runs any tests, starts the robot program in simulation, then
 - It cannot notice code that freezes after startup, such as a loop that never ends in teleop. It does notice one in startup code.
 - On a Mac, the robot program may wait for camera permission, because `Robot.java` starts a camera. The check then says COULD NOT CHECK. Allow the camera and run it again.
 - Warnings are errors the robot program reported without crashing. They do not fail the check.
-- It never reformats code, and it puts `BuildConstants.java` back as it was.
+- It writes the result to `build/check/result.json` too. The Check button in CodeRunner reads that file.
+- It works with or without the Spotless formatter. It never reformats code, and it puts `BuildConstants.java` back as it was.
 
 ## Copying it to the 2027 robot repo
 
@@ -27,7 +28,6 @@ The 2027 values below come from the December 2026 trial, where CodeRunner's 2027
 | `RobotCheck.java` | `AUTO`, `TELEOP`, `DISABLED` | `>autonomous` true or false | `>robotMode` (a number) and `>opMode`; `confirmed` must change to match |
 | `RobotCheck.java` | `STARTED_MESSAGE` and crash messages | WPILib 2025 wording | confirm by testing a crash on purpose |
 | `RobotCheck.java` | `GENERATED_FILE` | tracked in Git | better not tracked at all in 2027 |
-| `RobotCheck.java` | `spotlessApply` | used by this repo | remove if the new project has no Spotless |
 | `AGENTS.md` | Limits, Main facts | this robot | rewrite, and list the 2027 names such as `teleopStart` |
 
 After copying, test it three ways before trusting it: on good code, with a missing semicolon, and with a crash in `RobotContainer`. A check that cannot fail is worse than none.
