@@ -4,19 +4,23 @@
 
 package frc.robot;
 
-import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.littletonrobotics.junction.LogFileUtil;
+import org.littletonrobotics.junction.LoggedRobot;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.NT4Publisher;
+import org.littletonrobotics.junction.wpilog.WPILOGReader;
+import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
- * the TimedRobot documentation. If you change the name of this class or the package after creating
+ * the TimedRobot documentation. LoggedRobot is AdvantageKit's version of TimedRobot. If you change the name of this class or the package after creating
  * this project, you must also update the Main.java file in the project.
  */
-public class Robot extends TimedRobot {
+public class Robot extends LoggedRobot {
   private Command m_autonomousCommand;
 
   private final RobotContainer m_robotContainer;
@@ -26,9 +30,8 @@ public class Robot extends TimedRobot {
    * initialization code.
    */
   public Robot() {
-    // Record everything the robot reports, so problems in a match can be looked into later.
-    DataLogManager.start();
-    DriverStation.startDataLog(DataLogManager.getLog());
+    // This has to come before anything else, so that nothing is missed.
+    startLogging();
 
     // The simulator often has only one controller, which is fine.
     DriverStation.silenceJoystickConnectionWarning(RobotBase.isSimulation());
@@ -36,6 +39,40 @@ public class Robot extends TimedRobot {
     // Instantiate our RobotContainer.  This will perform all our button bindings, and put our
     // autonomous chooser on the dashboard.
     m_robotContainer = new RobotContainer();
+  }
+
+  /**
+   * Records everything the robot reads and does, so problems in a match can be looked into later.
+   * AdvantageKit can also play a log back through the code.
+   */
+  private void startLogging() {
+    Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
+    Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+    Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
+    Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
+    Logger.recordMetadata(
+        "GitDirty", BuildConstants.DIRTY == 0 ? "All changes saved" : "Unsaved changes");
+
+    switch (Constants.kMode) {
+      case REAL:
+        // A file on the USB stick in the robot, and live values for AdvantageScope.
+        Logger.addDataReceiver(new WPILOGWriter());
+        Logger.addDataReceiver(new NT4Publisher());
+        break;
+
+      case SIM:
+        Logger.addDataReceiver(new NT4Publisher());
+        break;
+
+      case REPLAY:
+        // Play back a log as fast as possible, and write what the code does now to a new log.
+        setUseTiming(false);
+        String logPath = LogFileUtil.findReplayLog();
+        Logger.setReplaySource(new WPILOGReader(logPath));
+        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+        break;
+    }
+    Logger.start();
   }
 
   /**

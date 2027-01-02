@@ -188,3 +188,6 @@ compile_commands.json
 
 # CodeRunner
 /logs/
+
+# Written by every build
+src/main/java/frc/robot/BuildConstants.java

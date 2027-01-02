@@ -2,7 +2,8 @@ package frc.robot.util;
 
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.RobotBase;
+import frc.robot.Constants;
+import frc.robot.Constants.Mode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,19 +18,21 @@ public final class RobotParts {
   private RobotParts() {}
 
   /**
-   * Decides whether to use a part's real motors and sensors.
+   * Decides which version of a part's hardware to use.
    *
    * @param name the part's name, for the warning on the dashboard
    * @param installed whether the part is on the robot and plugged in
-   * @return true for the real part, false for the pretend one
+   * @return REAL for the real part, SIM for the pretend one, or REPLAY for none at all, because the
+   *     readings come from a log
    */
-  public static boolean useRealHardware(String name, boolean installed) {
-    if (RobotBase.isReal() && !installed) {
+  public static Mode chooseHardware(String name, boolean installed) {
+    if (Constants.kMode == Mode.REAL && !installed) {
       Alert alert =
           new Alert(name + " is marked as not installed. It won't really move.", AlertType.kWarning);
       alert.set(true);
       m_alerts.add(alert);
+      return Mode.SIM;
     }
-    return RobotBase.isReal() && installed;
+    return Constants.kMode;
   }
 }
