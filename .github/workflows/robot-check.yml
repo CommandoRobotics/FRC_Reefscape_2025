@@ -1,0 +1,70 @@
+# Runs the same check students run with ./check.
+# It runs for pull requests and for main. Pushing any other branch, including autosave/**, does
+# not start it.
+name: Robot check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Adds a "Run workflow" button on the Actions page that tests Linux and Windows.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the older run.
+concurrency:
+  group: robot-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Robot check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux every time. The "Run workflow" button tests Windows too. Mac is left out because
+        # this robot code waits for a camera there, and nobody can click Allow on GitHub's machine.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04", "windows-latest"]' || '["ubuntu-24.04"]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # For a new season, match JAVA_VERSION in the files check and check.bat.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            build.gradle
+            settings.gradle
+            gradle/wrapper/gradle-wrapper.properties
+            vendordeps/*.json
+
+      - name: Check the robot code (Linux)
+        if: runner.os != 'Windows'
+        run: ./check
+
+      - name: Check the robot code (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\check
+
+      - name: Show the logs if it failed
+        if: failure()
+        shell: bash
+        run: tail -n 80 build/check/*.log
+
+      - name: Keep the full logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-logs-${{ matrix.os }}
+          path: build/check/*.log
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Checks the robot code: build, tests, and a short simulation run.
+# Use ./check on Linux, Mac and CodeRunner, and .\check on Windows.
+# This file only finds the right Java. The check itself is tools/RobotCheck.java.
+
+# For a new season, change these two lines here and in check.bat.
+WPILIB_YEAR=2026
+JAVA_VERSION=17
+
+cd "$(dirname "$0")" || exit 2
+
+mac_java=""
+if [ -x /usr/libexec/java_home ]; then
+  mac_java="$(/usr/libexec/java_home -v "$JAVA_VERSION" 2>/dev/null)"
+fi
+
+for home in "$HOME/wpilib/$WPILIB_YEAR/jdk" "$JAVA_HOME" "$mac_java" \
+  "/usr/lib/jvm/jdk-$JAVA_VERSION" /usr/lib/jvm/*"$JAVA_VERSION"*; do
+  if [ -x "$home/bin/javac" ] &&
+    "$home/bin/java" -version 2>&1 | grep -q "version \"$JAVA_VERSION[.\"]"; then
+    export JAVA_HOME="$home"
+    exec "$home/bin/java" tools/RobotCheck.java "$@"
+  fi
+done
+
+echo "RESULT: COULD NOT CHECK"
+echo "Java $JAVA_VERSION was not found on this computer."
+echo "What to do: install WPILib $WPILIB_YEAR, which includes it, then run the check again."
+exit 2
