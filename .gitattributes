@@ -1,0 +1,3 @@
+# The check launchers only run with the right line endings for their system.
+/check text eol=lf
+/check.bat text eol=crlf
