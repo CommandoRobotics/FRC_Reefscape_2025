@@ -89,7 +89,8 @@ public class DriveConstants {
   public static final int turnMotorCurrentLimit = 20;
   // Turn Motor Reduction from  Mk4i Steering Gear Ratio
   // https://www.swervedrivespecialties.com/products/mk4i-swerve-module
-  public static final double turnMotorReduction = 150 / 7;
+  // Keep the decimals: in Java, 150 / 7 is 21, not 21.43
+  public static final double turnMotorReduction = 150.0 / 7.0;
   public static final DCMotor turnGearbox = DCMotor.getNEO(1);
 
   // Turn encoder configuration
